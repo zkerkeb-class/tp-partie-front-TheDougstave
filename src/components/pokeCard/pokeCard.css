@@ -1,0 +1,62 @@
+
+.border {
+    margin: 24px;
+    background: #9c9c9c;
+    background: linear-gradient(148deg, #9C9C9C 0%, #E8E8E8 25%, #9C9C9C 50%, #E8E8E8 75%, #9C9C9C 100%);
+    padding: 12px;
+    border-radius: 12px;
+}
+
+#card{
+    border-radius: 12px;
+    display: flex;
+    position: relative;
+    flex-direction: column;
+}
+
+
+.water {background-color: #2980ef;}
+.fire {background-color: #e62829;}
+.normal {background-color: #9fa19f;}
+.fighting {background-color: #ff8000;}
+.flying {background-color: #81b9ef;}
+.grass {background-color: #3fa129;}
+.poison {background-color: #9141cb;}
+.electric {background-color: #fac000;}
+.ground {background-color: #915121;}
+.psychic {background-color: #ef4179;}
+.rock {background-color: #afa981;}
+.ice {background-color: #3dcef3;}
+.bug {background-color: #91a119;}
+.dragon {background-color: #5060e1;}
+.ghost {background-color: #704170;}
+.dark {background-color: #624d4e;}
+.steel {background-color: #60a1b8;}
+.fairy {background-color: #ef70ef;}
+
+
+
+.name {
+    position: absolute;
+    background: red;
+    top: 5px;
+    left: -5px;
+}
+
+.pokeId {
+    position: absolute;
+    background: red;
+    bottom: -16px;
+    left: 0;
+}
+
+img { /* https://stackoverflow.com/questions/8028864/using-nearest-neighbor-with-css-zoom-on-canvas-and-img */
+    /* background-color: green; */
+    min-width: 240px;
+    /* IE, only works on <img> tags */
+    -ms-interpolation-mode: nearest-neighbor;
+    /* Firefox */
+    image-rendering: crisp-edges;
+    /* Chromium + Safari */
+    image-rendering: pixelated;
+}
