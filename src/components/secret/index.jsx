@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-
+import ModelView from "../modelView";
 
 const Secret = ( {id, name} ) => {
     //TODO: 
@@ -18,7 +18,7 @@ const Secret = ( {id, name} ) => {
     }
     // ---------------------------------------------
 
-    // en gros padstart permet par rapport a la value passé en param de limiter la taille d'output (genre 247 fait 3 chars mais on en veut 4 donc on met un 0 devant)
+    // en gros padstart permet par rapport a la value passé en param de limiter la taille d'output (genre 247 fait 3 chars mais on en veut 4 donc on met un 0 devant, pour 1 on veut 3 zeros devant: 1 -> 0001, 247->0247)
     const formatId = (n) => String(n).padStart(4, "0");
     const formid = formatId(id);
 
@@ -26,7 +26,8 @@ const Secret = ( {id, name} ) => {
     //const bbmodel_url = toString(base_url)+ toString(name)+ ".bbmodel"; //inutile, on peu juste use le .geo.json (le bbmodel c'est pour blockbench donc osef car y'a les outils genre les groupes et ts les trucs d'edition)
     const texture_url = base_url+name+ ".png";
     const geo_url = `${base_url}${name}.geo.json`; //pour les infos des UVs et tous
-    const animations_url =  toString(base_url)+ toString(name)+ ".animation.json";
+    const geo_url_backup = `${base_url}${name}_male.geo.json`; // obligé car parfois les modeles sont diff entre male et femelle donc mini backup (possible d'optimiser)
+    const animations_url =  `${base_url}${name}.animation.json`;
     
     
    
@@ -40,36 +41,39 @@ const Secret = ( {id, name} ) => {
         return <p>Chargement...</p>
     }
 
-    const [geo, setGeo] = useState([]);
+
+    // JE PEUX PAS FAIRE DE CONDITIONNELLE POUR UN USEEFFECT DONC PB. 
+    //on va donc verifier et prendre celui avec resultat.ok
+
+    const [useBackup, setUseBackup] = useState(false);
     const [loading, setLoading] = useState(true);
 
     useEffect(() => {
-        fetch(geo_url)
-            .then((response) => response.json())
-            .then((data) => {
-                console.log("Données reçues DE GITLAB: ", data);
-                setGeo(data.results);
-                setLoading(false);
-            })
-            .catch((error) => {
-                console.error("Erreur DE GITLAB: ", error);
-                setLoading(false);
-            });
-    }, []);
+    setLoading(true);
+
+    fetch(geo_url) //vachement plus simple meme si c'est pas blindé mdrr
+        .then(r => {
+        if (r.ok) {
+            setUseBackup(false);
+        } else {
+            setUseBackup(true);
+        }
+        })
+        .catch(() => setUseBackup(true))
+        .finally(() => setLoading(false));
+
+    }, [geo_url, geo_url_backup]);
+    const finalGeoUrl = useBackup ? geo_url_backup : geo_url;
+    
+    
 
     if (loading) {
         return <p>Chargement...</p>
     }
 
-
-    
-
-
-
-
     return (
         <div>
-
+            <ModelView geoUrl={finalGeoUrl} textureUrl={texture_url} animUrl={animations_url}/>
         </div>
     );
 };

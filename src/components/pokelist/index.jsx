@@ -6,7 +6,7 @@ const PokeList = () => {
     const [loading, setLoading] = useState(true);
 
     useEffect(() => {
-        fetch("https://pokeapi.co/api/v2/pokemon?limit=1&offset=348")
+        fetch("https://pokeapi.co/api/v2/pokemon?limit=1&offset=2")
             .then((response) => response.json())
             .then((data) => {
                 console.log("Données reçues:", data);
