@@ -97,9 +97,10 @@ function buildQuaternionTrack(targetName, rotationValue, duration, fps) {
   for (const f of frames) {
     const t = f.t;
 
-    const rx = deg2rad(toNumberMaybe(f.v?.[0], t));
-    const ry = deg2rad(toNumberMaybe(f.v?.[1], t));
-    const rz = deg2rad(-toNumberMaybe(f.v?.[2], t)); // inverse Z
+    // Bedrock -> Three: rotations flip X/Y (keep Z)
+    const rx = deg2rad(-toNumberMaybe(f.v?.[0], t));
+    const ry = deg2rad(-toNumberMaybe(f.v?.[1], t));
+    const rz = deg2rad(toNumberMaybe(f.v?.[2], t));
 
     euler.set(rx, ry, rz, "XYZ");
     quat.setFromEuler(euler);

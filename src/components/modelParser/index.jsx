@@ -2,11 +2,13 @@ import * as THREE from "three";
 
 const deg2rad = (d) => (d * Math.PI) / 180;
 
-// ✅ uniquement pour les déplacements de bones
-const BONE_POS_SCALE = 0.0;
-
 // ⚠️ on ne scale PAS ici (tu veux garder la taille des cubes)
 const BEDROCK_SCALE = 1.0;
+
+// ✅ scale pour les positions de bones (1 = positions Bedrock telles quelles)
+const BONE_POS_SCALE = 1.0;
+
+
 
 function pxToUvRect(x, y, w, h, texW, texH) {
   const u0 = x / texW;
@@ -268,7 +270,8 @@ export function buildFromGeo(geoJson, texture) {
     const o = new THREE.Object3D();
     o.name = name;
     const r = bd.rot ?? [0, 0, 0];
-    o.rotation.set(deg2rad(r[0]), deg2rad(r[1]), deg2rad(-r[2]));
+    // Bedrock -> Three: positions flip Z, rotations flip X/Y (keep Z)
+    o.rotation.set(deg2rad(-r[0]), deg2rad(-r[1]), deg2rad(r[2]));
     boneObj.set(name, o);
   }
 
@@ -295,15 +298,18 @@ export function buildFromGeo(geoJson, texture) {
   for (const [name, bd] of boneData.entries()) {
     const bone = boneObj.get(name);
     if (!bone) continue;
+    const bonePivot = bd.pivotModel;
 
     for (const c of bd.cubes) {
       const { mesh, center } = createCubeMesh(c, material, texW, texH);
 
-      // cubes en LOCAL du bone => on ne scale pas center
-      mesh.position.copy(center);
+      // cubes définis en coords modèle => convertir en local du bone (pivot)
+      const localCenter = center.clone().sub(bonePivot).multiplyScalar(BONE_POS_SCALE);
+      mesh.position.copy(localCenter);
 
       if (c.rotation) {
-        const pivotLocal = vecFromBedrock(c.pivot ?? [0, 0, 0]);
+        const pivotWorld = c.pivot ? vecFromBedrock(c.pivot) : bonePivot.clone();
+        const pivotLocal = pivotWorld.clone().sub(bonePivot);
 
         const pivotObj = new THREE.Object3D();
         const pivotLocalScaled = pivotLocal.clone().multiplyScalar(BONE_POS_SCALE);
@@ -316,7 +322,7 @@ export function buildFromGeo(geoJson, texture) {
         pivotObj.add(mesh);
 
         const r = c.rotation;
-        pivotObj.rotation.set(deg2rad(r[0]), deg2rad(r[1]), deg2rad(-r[2]));
+        pivotObj.rotation.set(deg2rad(-r[0]), deg2rad(-r[1]), deg2rad(r[2]));
 
         bone.add(pivotObj);
       } else {
