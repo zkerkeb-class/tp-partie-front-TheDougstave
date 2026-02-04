@@ -1,6 +1,6 @@
 import "./pokeCard.css"
 import { useEffect,useState } from "react";
-import Secret from "../secret";
+
 
 
 const PokeCard = ({ pokemon }) => {
@@ -39,9 +39,7 @@ const PokeCard = ({ pokemon }) => {
                 <p>{pokeState?.stats?.[3]?.base_stat}</p>
                 <p>{pokeState?.stats?.[4]?.base_stat}</p>
                 <p>{pokeState?.stats?.[5]?.base_stat}</p>
-                {pokeState.id && pokeState.name && ( //ptit call pour verifier si les values sont defined
-                    <Secret id={pokeState.id} name={pokeState.name} />
-                )}
+                
             </div>
         </div>
     );
