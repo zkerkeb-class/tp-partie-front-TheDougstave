@@ -1,335 +1,230 @@
 import * as THREE from "three";
 
+const pixel_size = 0.5;
 const deg2rad = (d) => (d * Math.PI) / 180;
 
-// ⚠️ on ne scale PAS ici (tu veux garder la taille des cubes)
-const BEDROCK_SCALE = 1.0;
+// ✅ épaisseur minimale pour les cubes plats (en unités "model", avant *pixel_size)
+const EPS_MODEL = 0.01; // tu peux tester 0.001 ou 0.05 selon le rendu
+const ROT_ORDER = "ZYX"; // laisse comme ça pour l’instant
 
-// ✅ scale pour les positions de bones (1 = positions Bedrock telles quelles)
-const BONE_POS_SCALE = 1.0;
-
-
-
-function pxToUvRect(x, y, w, h, texW, texH) {
-  const u0 = x / texW;
-  const u1 = (x + w) / texW;
-
-  const vTop = 1 - y / texH;
-  const vBot = 1 - (y + h) / texH;
-
-  return { u0, v0: vBot, u1, v1: vTop };
+// Bedrock → Three (classique): Z inversé
+function mapVec3BedrockToThree([x, y, z]) {
+  return [-x, y, z];
 }
 
-/**
- * -----------------------------
- *  BOX UV: c.uv = [u, v]
- * -----------------------------
- */
-function applyBedrockBoxUV(boxGeo, uv, size, texW, texH, mirror = false) {
-  const dx = Math.max(1, Math.abs(size[0]));
-  const dy = Math.max(1, Math.abs(size[1]));
-  const dz = Math.max(1, Math.abs(size[2]));
-  const [u, v] = uv;
+function flipFaceU(uvAttr, faceIndex) {
+  const i = faceIndex * 4;
 
-  const left = pxToUvRect(u + 0, v + dz, dz, dy, texW, texH);
-  const front = pxToUvRect(u + dz, v + dz, dx, dy, texW, texH);
-  const right = pxToUvRect(u + dz + dx, v + dz, dz, dy, texW, texH);
-  const back = pxToUvRect(u + 2 * dz + dx, v + dz, dx, dy, texW, texH);
-  const up = pxToUvRect(u + dz, v + 0, dx, dz, texW, texH);
-  const down = pxToUvRect(u + dz + dx, v + 0, dx, dz, texW, texH);
+  const u0 = uvAttr.getX(i + 0);
+  const u1 = uvAttr.getX(i + 1);
+  const u2 = uvAttr.getX(i + 2);
+  const u3 = uvAttr.getX(i + 3);
 
-  const uvAttr = boxGeo.attributes.uv;
+  // swap U sur les 4 vertices
+  uvAttr.setX(i + 0, u1);
+  uvAttr.setX(i + 1, u0);
+  uvAttr.setX(i + 2, u3);
+  uvAttr.setX(i + 3, u2);
+}
 
-  function setFaceUV(faceIndex, rect, flipU = false, flipV = false) {
-    const i = faceIndex * 4;
-    let { u0, v0, u1, v1 } = rect;
 
-    if (flipV) {
-      const tmp = v0;
-      v0 = v1;
-      v1 = tmp;
-    }
 
-    // ✅ ordre anti-diagonale
-    if (!flipU) {
-      uvAttr.setXY(i + 0, u1, v1);
-      uvAttr.setXY(i + 1, u0, v1);
-      uvAttr.setXY(i + 2, u1, v0);
-      uvAttr.setXY(i + 3, u0, v0);
-    } else {
-      uvAttr.setXY(i + 0, u0, v1);
-      uvAttr.setXY(i + 1, u1, v1);
-      uvAttr.setXY(i + 2, u0, v0);
-      uvAttr.setXY(i + 3, u1, v0);
-    }
-  }
+/* ======================= UV ======================= */
+function setFaceUV(uvAttr, faceIndex, u0, v0, w, h, texW, texH) {
+  const i = faceIndex * 4;
 
-  setFaceUV(0, right, mirror);
-  setFaceUV(1, left, mirror);
-  setFaceUV(2, up, false, false);
-  setFaceUV(3, down, false, false);
-  setFaceUV(4, front, mirror);
-  setFaceUV(5, back, mirror);
+  const U0 = u0 / texW;
+  const U1 = (u0 + w) / texW;
+  const V0 = 1 - (v0 / texH);
+  const V1 = 1 - ((v0 + h) / texH);
 
+  uvAttr.setXY(i + 0, U0, V0);
+  uvAttr.setXY(i + 1, U0, V1);
+  uvAttr.setXY(i + 2, U1, V0);
+  uvAttr.setXY(i + 3, U1, V1);
+}
+
+function applyBedrockBoxUV(geometry, cube, texW, texH) {
+  if (!Array.isArray(cube.uv)) return;
+
+  const [u, v] = cube.uv;
+  const sx = cube.size[0];
+  const sy = cube.size[1];
+  const sz = cube.size[2];
+  const uv = geometry.attributes.uv;
+
+  // faces BoxGeometry: 0:+X 1:-X 2:+Y 3:-Y 4:+Z 5:-Z
+  setFaceUV(uv, 0, u + sz + sx,        v + sz,  sz, sy, texW, texH);
+  setFaceUV(uv, 1, u + 0,              v + sz,  sz, sy, texW, texH);
+  setFaceUV(uv, 2, u + sz,             v + 0,   sx, sz, texW, texH);
+  setFaceUV(uv, 3, u + sz + sx,        v + 0,   sx, sz, texW, texH);
+  setFaceUV(uv, 4, u + sz + sx + sz,   v + sz,  sx, sy, texW, texH);
+  setFaceUV(uv, 5, u + sz,             v + sz,  sx, sy, texW, texH);
+
+    // miroir sur X => on flip U sur les faces X
+  flipFaceU(uvAttr, 0); // +X
+  flipFaceU(uvAttr, 1); // -X
   uvAttr.needsUpdate = true;
 }
 
-/**
- * -----------------------------
- *  PER-FACE UV: c.uv = { north: ..., south: ... }
- * -----------------------------
- */
-function applyBedrockPerFaceUV(boxGeo, uvObj, size, texW, texH, mirror = false) {
-  const uvAttr = boxGeo.attributes.uv;
+/* ======================= ROTATION ======================= */
+function applyBedrockRotation(obj, rotDeg) {
+  if (!Array.isArray(rotDeg) || rotDeg.length < 3) return;
 
-  const dx = Math.max(1, Math.abs(size[0]));
-  const dy = Math.max(1, Math.abs(size[1]));
-  const dz = Math.max(1, Math.abs(size[2]));
+  // cohérent avec ton modelAnim actuel (flip X/Y, Z gardé)
+  const rx = deg2rad(-rotDeg[0]);
+  const ry = deg2rad(-rotDeg[1]);
+  const rz = deg2rad(rotDeg[2]);
 
-  const rectFrom = (face, faceW, faceH) => {
-    const info = uvObj?.[face];
-    if (!info) return null;
-
-    if (Array.isArray(info)) {
-      const [u, v] = info;
-      if (!Number.isFinite(u) || !Number.isFinite(v)) return null;
-      return {
-        rect: pxToUvRect(u, v, faceW, faceH, texW, texH),
-        flipU: false,
-        flipV: false,
-      };
-    }
-
-    if (typeof info === "object") {
-      const uv = info.uv ?? info.UV;
-      const sz = info.uv_size ?? info.size ?? info.uvSize;
-
-      if (!Array.isArray(uv) || uv.length < 2) return null;
-
-      const u = uv[0],
-        v = uv[1];
-      if (!Number.isFinite(u) || !Number.isFinite(v)) return null;
-
-      let w = faceW,
-        h = faceH;
-      let flipU = false,
-        flipV = false;
-
-      if (Array.isArray(sz) && sz.length >= 2) {
-        w = sz[0];
-        h = sz[1];
-        flipU = w < 0;
-        flipV = h < 0;
-        w = Math.abs(w);
-        h = Math.abs(h);
-      }
-
-      return { rect: pxToUvRect(u, v, w, h, texW, texH), flipU, flipV };
-    }
-
-    return null;
-  };
-
-  function setFaceUV(faceIndex, faceName, faceW, faceH, defaultFlipU = false, defaultFlipV = false) {
-    const out = rectFrom(faceName, faceW, faceH);
-    if (!out) return;
-
-    const i = faceIndex * 4;
-    let { u0, v0, u1, v1 } = out.rect;
-
-    const flipU = (defaultFlipU ^ out.flipU) || false;
-    const flipV = (defaultFlipV ^ out.flipV) || false;
-
-    if (flipV) {
-      const tmp = v0;
-      v0 = v1;
-      v1 = tmp;
-    }
-
-    // ✅ ordre anti-diagonale
-    if (!flipU) {
-      uvAttr.setXY(i + 0, u1, v1);
-      uvAttr.setXY(i + 1, u0, v1);
-      uvAttr.setXY(i + 2, u1, v0);
-      uvAttr.setXY(i + 3, u0, v0);
-    } else {
-      uvAttr.setXY(i + 0, u0, v1);
-      uvAttr.setXY(i + 1, u1, v1);
-      uvAttr.setXY(i + 2, u0, v0);
-      uvAttr.setXY(i + 3, u1, v0);
-    }
-  }
-
-  const swapNorthSouth = true;
-
-  setFaceUV(0, "east", dz, dy, mirror, false);
-  setFaceUV(1, "west", dz, dy, mirror, false);
-
-  setFaceUV(2, "up", dx, dz, false, false);
-  setFaceUV(3, "down", dx, dz, false, false);
-
-  if (!swapNorthSouth) {
-    setFaceUV(4, "south", dx, dy, mirror, false);
-    setFaceUV(5, "north", dx, dy, mirror, false);
-  } else {
-    setFaceUV(4, "north", dx, dy, mirror, false);
-    setFaceUV(5, "south", dx, dy, mirror, false);
-  }
-
-  uvAttr.needsUpdate = true;
+  obj.quaternion.setFromEuler(new THREE.Euler(rx, ry, rz, ROT_ORDER));
 }
 
-function vecFromBedrock(p) {
-  return new THREE.Vector3(
-    (p?.[0] ?? 0) * BEDROCK_SCALE,
-    (p?.[1] ?? 0) * BEDROCK_SCALE,
-    -(p?.[2] ?? 0) * BEDROCK_SCALE
+/* ======================= GEOMETRY ======================= */
+function safeSize3(size) {
+  // remplace les 0 par un epsilon (sinon BoxGeometry dégénère)
+  const sx = (size[0] === 0 ? EPS_MODEL : size[0]);
+  const sy = (size[1] === 0 ? EPS_MODEL : size[1]);
+  const sz = (size[2] === 0 ? EPS_MODEL : size[2]);
+  return [sx, sy, sz];
+}
+
+function genCubeGeometry(cube, texW, texH) {
+  const [sx, sy, sz] = safeSize3(cube.size);
+
+  const g = new THREE.BoxGeometry(
+    sx * pixel_size,
+    sy * pixel_size,
+    sz * pixel_size
   );
+
+  // ⚠️ UV: on utilise les size d'origine (cube.size) car c’est ça qui définit le layout bedrock.
+  // Mais ça marche mieux si on évite les 0 => on peut aussi donner safeSize, à tester.
+  applyBedrockBoxUV(g, cube, texW, texH);
+
+  return g;
 }
 
-function createCubeMesh(c, material, texW, texH) {
-  const origin = c.origin ?? [0, 0, 0];
-  const sizeRaw = c.size ?? [1, 1, 1];
-  const inflate = c.inflate ?? 0;
+/* ======================= HIERARCHIE ======================= */
+function buildBoneHierarchy(bones, texW, texH) {
+  const boneMap = {};
+  const pivots = {};
 
-  const eps = 0.001;
-
-  const sx = Math.max(Math.abs(sizeRaw[0]) + inflate * 2, eps);
-  const sy = Math.max(Math.abs(sizeRaw[1]) + inflate * 2, eps);
-  const sz = Math.max(Math.abs(sizeRaw[2]) + inflate * 2, eps);
-
-  const geo = new THREE.BoxGeometry(sx, sy, sz);
-
-  if (c.uv && texW && texH) {
-    if (Array.isArray(c.uv)) {
-      applyBedrockBoxUV(
-        geo,
-        c.uv,
-        [Math.abs(sizeRaw[0]), Math.abs(sizeRaw[1]), Math.abs(sizeRaw[2])],
-        texW,
-        texH,
-        !!c.mirror
-      );
-    } else if (typeof c.uv === "object") {
-      applyBedrockPerFaceUV(
-        geo,
-        c.uv,
-        [Math.abs(sizeRaw[0]), Math.abs(sizeRaw[1]), Math.abs(sizeRaw[2])],
-        texW,
-        texH,
-        !!c.mirror
-      );
-    }
-  }
-
-  const mesh = new THREE.Mesh(geo, material);
-
-  // center local bone-space (Three coords)
-  const center = vecFromBedrock([
-    origin[0] + sizeRaw[0] / 2,
-    origin[1] + sizeRaw[1] / 2,
-    origin[2] + sizeRaw[2] / 2,
-  ]);
-
-  return { mesh, center };
-}
-
-export function buildFromGeo(geoJson, texture) {
-  const group = new THREE.Group();
-
-  const geometries = geoJson["minecraft:geometry"] ?? [];
-  const geom = Array.isArray(geometries) ? geometries[0] : geometries;
-  if (!geom) return { model: group, boneMap: new Map() };
-
-  const bones = geom.bones ?? [];
-
-  const texW = geom?.description?.texture_width ?? 64;
-  const texH = geom?.description?.texture_height ?? 64;
-
-  const material = new THREE.MeshStandardMaterial({
-    map: texture,
-    transparent: true,
-    alphaTest: 0.1,
-    side: THREE.DoubleSide,
-  });
-
-  // --- 1) data bones
-  const boneData = new Map();
+  // 1) créer un Group par bone
   for (const b of bones) {
-    boneData.set(b.name, {
-      pivotModel: vecFromBedrock(b.pivot ?? [0, 0, 0]),
-      parentName: b.parent ?? null,
-      rot: b.rotation ?? [0, 0, 0],
-      cubes: b.cubes ?? [],
-    });
+    const g = new THREE.Group();
+    g.name = b.name;
+    boneMap[b.name] = g;
+    pivots[b.name] = Array.isArray(b.pivot) ? b.pivot : [0, 0, 0];
+
+    // rest pose bone rotation
+    if (b.rotation) applyBedrockRotation(g, b.rotation);
   }
 
-  // --- 2) objects bones
-  const boneObj = new Map();
-  for (const [name, bd] of boneData.entries()) {
-    const o = new THREE.Object3D();
-    o.name = name;
-    const r = bd.rot ?? [0, 0, 0];
-    // Bedrock -> Three: positions flip Z, rotations flip X/Y (keep Z)
-    o.rotation.set(deg2rad(-r[0]), deg2rad(-r[1]), deg2rad(r[2]));
-    boneObj.set(name, o);
-  }
+  // 2) attacher parent/enfant + position relative via pivots
+  const roots = [];
+  for (const b of bones) {
+    const g = boneMap[b.name];
 
-  // --- 3) hierarchy : ✅ on scale UNIQUEMENT les positions des bones
-  for (const [name, bd] of boneData.entries()) {
-    const o = boneObj.get(name);
-    if (!o) continue;
+    const p = mapVec3BedrockToThree(pivots[b.name]);
 
-    const parentName = bd.parentName;
-    if (parentName && boneObj.has(parentName) && boneData.has(parentName)) {
-      const parentObj = boneObj.get(parentName);
-      const parentPivot = boneData.get(parentName).pivotModel;
+    if (b.parent && boneMap[b.parent]) {
+      const pp = mapVec3BedrockToThree(pivots[b.parent]);
 
-      const localPos = bd.pivotModel.clone().sub(parentPivot);
-      o.position.copy(localPos.multiplyScalar(BONE_POS_SCALE));
-      parentObj.add(o);
+      g.position.set(
+        (p[0] - pp[0]) * pixel_size,
+        (p[1] - pp[1]) * pixel_size,
+        (p[2] - pp[2]) * pixel_size
+      );
+
+      boneMap[b.parent].add(g);
     } else {
-      o.position.copy(bd.pivotModel.clone().multiplyScalar(BONE_POS_SCALE));
-      group.add(o);
+      g.position.set(p[0] * pixel_size, p[1] * pixel_size, p[2] * pixel_size);
+      roots.push(g);
     }
   }
 
-  // --- 4) cubes (✅ taille intacte, positions cubes inchangées)
-  for (const [name, bd] of boneData.entries()) {
-    const bone = boneObj.get(name);
-    if (!bone) continue;
-    const bonePivot = bd.pivotModel;
+  // 3) ajouter les cubes (+ cube pivot/rotation)
+  for (const b of bones) {
+    if (!b.cubes || b.cubes.length === 0) continue;
 
-    for (const c of bd.cubes) {
-      const { mesh, center } = createCubeMesh(c, material, texW, texH);
+    const bone = boneMap[b.name];
+    const bonePivot = mapVec3BedrockToThree(pivots[b.name]);
 
-      // cubes définis en coords modèle => convertir en local du bone (pivot)
-      const localCenter = center.clone().sub(bonePivot).multiplyScalar(BONE_POS_SCALE);
-      mesh.position.copy(localCenter);
+    for (const cube of b.cubes) {
+      const geo = genCubeGeometry(cube, texW, texH);
+      const mesh = new THREE.Mesh(geo);
 
-      if (c.rotation) {
-        const pivotWorld = c.pivot ? vecFromBedrock(c.pivot) : bonePivot.clone();
-        const pivotLocal = pivotWorld.clone().sub(bonePivot);
+      // centre du cube (avec size d'origine, c'est OK)
+      const centerB = [
+        cube.origin[0] + cube.size[0] / 2,
+        cube.origin[1] + cube.size[1] / 2,
+        cube.origin[2] + cube.size[2] / 2,
+      ];
+      const center = mapVec3BedrockToThree(centerB);
 
-        const pivotObj = new THREE.Object3D();
-        const pivotLocalScaled = pivotLocal.clone().multiplyScalar(BONE_POS_SCALE);
+      if (cube.pivot && cube.rotation) {
+        const cubePivot = mapVec3BedrockToThree(cube.pivot);
 
-        // ✅ pivot réduit comme le bone
-        pivotObj.position.copy(pivotLocalScaled);
+        const pivotGroup = new THREE.Group();
+        pivotGroup.position.set(
+          (cubePivot[0] - bonePivot[0]) * pixel_size,
+          (cubePivot[1] - bonePivot[1]) * pixel_size,
+          (cubePivot[2] - bonePivot[2]) * pixel_size
+        );
 
-        // mesh en local pivot (donc on soustrait aussi la version scaled)
-        mesh.position.sub(pivotLocalScaled);
-        pivotObj.add(mesh);
+        applyBedrockRotation(pivotGroup, cube.rotation);
 
-        const r = c.rotation;
-        pivotObj.rotation.set(deg2rad(-r[0]), deg2rad(-r[1]), deg2rad(r[2]));
+        mesh.position.set(
+          (center[0] - cubePivot[0]) * pixel_size,
+          (center[1] - cubePivot[1]) * pixel_size,
+          (center[2] - cubePivot[2]) * pixel_size
+        );
 
-        bone.add(pivotObj);
+        pivotGroup.add(mesh);
+        bone.add(pivotGroup);
       } else {
+        mesh.position.set(
+          (center[0] - bonePivot[0]) * pixel_size,
+          (center[1] - bonePivot[1]) * pixel_size,
+          (center[2] - bonePivot[2]) * pixel_size
+        );
+
         bone.add(mesh);
       }
     }
   }
 
-  return { model: group, boneMap: boneObj };
+  const model = new THREE.Group();
+  model.name = "model_root";
+  roots.forEach((r) => model.add(r));
+  return { model, boneMap };
+}
+
+/* ======================= EXPORT ======================= */
+export function buildFromGeo(geoJson, texture) {
+  const geom = geoJson["minecraft:geometry"][0];
+  const texW = geom.description.texture_width;
+  const texH = geom.description.texture_height;
+
+  const material = new THREE.MeshStandardMaterial({
+    map: texture,
+    color: 0xffffff,
+    transparent: true,
+    side: THREE.DoubleSide, // ✅ très important pour les "planes" (cubes plats)
+  });
+
+  if (texture) {
+    texture.magFilter = THREE.NearestFilter;
+    texture.minFilter = THREE.NearestFilter;
+    texture.generateMipmaps = false;
+    texture.needsUpdate = true;
+  }
+
+  const { model, boneMap } = buildBoneHierarchy(geom.bones, texW, texH);
+
+  model.traverse((o) => {
+    if (o.isMesh) o.material = material;
+  });
+
+  return { model, boneMap };
 }

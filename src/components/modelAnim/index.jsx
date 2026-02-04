@@ -159,7 +159,7 @@ export function bedrockAnimationsToClips(animJson, boneMap, opts = {}) {
     const tracks = [];
 
     for (const [boneName, boneAnim] of Object.entries(bones)) {
-      if (!boneMap.has(boneName)) continue;
+      
 
       if (boneAnim.rotation) {
         const tr = buildQuaternionTrack(
