@@ -1,6 +1,6 @@
 import "./pokeCard.css"
 import { useEffect,useState } from "react";
-
+import Viewer3d from "../viewer3D";
 
 
 const PokeCard = ({ pokemon }) => {
@@ -39,7 +39,7 @@ const PokeCard = ({ pokemon }) => {
                 <p>{pokeState?.stats?.[3]?.base_stat}</p>
                 <p>{pokeState?.stats?.[4]?.base_stat}</p>
                 <p>{pokeState?.stats?.[5]?.base_stat}</p>
-                
+                <Viewer3d pokemon={pokemon}></Viewer3d>
             </div>
         </div>
     );
