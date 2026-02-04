@@ -57,18 +57,18 @@ export default function ModelView({ geoUrl, textureUrl, animUrl }) {
       model.position.set(0, -20, 0);
       model.scale.set(2, 2, 2);
 
-      // if (animJson) {
-      //   const clips = bedrockAnimationsToClips(animJson, boneMap, { fps: 30 });
+      if (animJson) {
+        const clips = bedrockAnimationsToClips(animJson, boneMap, { fps: 30 });
 
-      //   if (clips.length > 0) {
-      //       mixer = new THREE.AnimationMixer(model);
-      //       const action = mixer.clipAction(clips[0]); // 🔥 première anim
-      //       action.setLoop(THREE.LoopPingPong, Infinity);
-      //       action.play();
+        if (clips.length > 0) {
+            mixer = new THREE.AnimationMixer(model);
+            const action = mixer.clipAction(clips[0]); // 🔥 première anim
+            action.setLoop(THREE.LoopPingPong, Infinity);
+            action.play();
 
-      //       console.log("Animation jouée :", clips[0].name);
-      //   }
-      // }
+            console.log("Animation jouée :", clips[0].name);
+        }
+      }
 
     })().catch(console.error);
 
@@ -83,8 +83,8 @@ export default function ModelView({ geoUrl, textureUrl, animUrl }) {
       raf = requestAnimationFrame(animate);
       const dt = clock.getDelta();
       if (mixer) mixer.update(dt);
-      root.rotation.y = 2.40;
-      //root.rotation.y += 0.01;
+      //root.rotation.y = 2.40;
+      root.rotation.y += 0.01;
       renderer.render(scene, camera);
     };
     animate();

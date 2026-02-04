@@ -61,10 +61,7 @@ function applyBedrockBoxUV(geometry, cube, texW, texH) {
   setFaceUV(uv, 4, u + sz + sx + sz,   v + sz,  sx, sy, texW, texH);
   setFaceUV(uv, 5, u + sz,             v + sz,  sx, sy, texW, texH);
 
-    // miroir sur X => on flip U sur les faces X
-  flipFaceU(uvAttr, 0); // +X
-  flipFaceU(uvAttr, 1); // -X
-  uvAttr.needsUpdate = true;
+  uv.needsUpdate = true;
 }
 
 /* ======================= ROTATION ======================= */
