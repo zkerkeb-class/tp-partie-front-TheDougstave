@@ -32,7 +32,7 @@ const PokeCard = ({ pokemon }) => {
             <div className={type} id="card">
                 <img src={pokemonImage}/>
                 <p className="name">{pokeState.name}</p>
-                <p className="pokeId">{pokeState.id}/1350</p>
+                <p className="pokeId">{pokeState.id}/151</p>
                 <p>{pokeState?.stats?.[0]?.base_stat}</p>
                 <p>{pokeState?.stats?.[1]?.base_stat}</p>
                 <p>{pokeState?.stats?.[2]?.base_stat}</p>
@@ -42,6 +42,7 @@ const PokeCard = ({ pokemon }) => {
                 <Viewer3d pokemon={pokemon}></Viewer3d>
             </div>
         </div>
+        
     );
 }
 

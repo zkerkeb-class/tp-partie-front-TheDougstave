@@ -5,7 +5,7 @@
     background: linear-gradient(148deg, #9C9C9C 0%, #E8E8E8 25%, #9C9C9C 50%, #E8E8E8 75%, #9C9C9C 100%);
     padding: 12px;
     border-radius: 12px;
-    
+    width: 600px;
 }
 
 #card{
