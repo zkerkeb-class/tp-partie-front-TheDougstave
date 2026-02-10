@@ -172,7 +172,7 @@
 ===================== */
 
 img {
-  min-width: 240px;
+  
   image-rendering: pixelated;
   -ms-interpolation-mode: nearest-neighbor;
 }
@@ -189,8 +189,34 @@ img {
     #9c9c9c 80%,
     transparent 80%,
     transparent 100%
-  );
+  );  
+}
 
- 
-  
+
+/* ✅ Types en bas à droite */
+.typeIcons {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+
+  display: flex;
+  flex-direction: row-reverse; /* type principal à droite */
+  gap: 8px;
+
+  z-index: 2;
+}
+
+/* icône type */
+.typeIcon {
+  width: 120px;
+  height: auto;               /* pas de déformation */
+
+  object-fit: contain;        /* sécurité */
+  image-rendering: auto;
+
+  filter: drop-sha
+}
+
+.cry {
+  font-size: 14px;
 }

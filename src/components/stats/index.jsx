@@ -9,6 +9,7 @@ const Stats = ({ stats }) => {
   const gamma = 3;
 
   const labels = ["HP", "ATK", "DEF", "SpA", "SpD", "SPD"];
+  //const labels = ["", "", "", "", "", ""];
 
   const scale = (v) => {
     const x = Math.max(0, Math.min(1, v / max));
@@ -71,7 +72,7 @@ const Stats = ({ stats }) => {
             textAnchor={textAnchorFor(cos)}
             dominantBaseline={baselineFor(sin)}
           >
-            {labels[i]} {v}
+            {labels[i]}
           </text>
         );
       })}

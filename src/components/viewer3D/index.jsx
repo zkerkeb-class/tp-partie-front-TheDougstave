@@ -58,7 +58,7 @@ const Viewer3d = ({ pokemon, interactive = false, clipName, onClips }) => {
     const width = container.clientWidth || 260;
     const height = container.clientHeight || 180;
 
-    const camera = new THREE.PerspectiveCamera(45, width / height, 0.1, 100);
+    const camera = new THREE.PerspectiveCamera(45, width / height, 0.1, 1000);
 
     const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));

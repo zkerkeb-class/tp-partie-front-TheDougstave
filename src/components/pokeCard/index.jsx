@@ -4,6 +4,8 @@ import Viewer3d from "../viewer3D";
 import Stats from "../stats";
 import PokeCry from "../pokecry";
 
+const API = "http://localhost:3000";
+
 const PokeCard = ({ pokemon, onOpen }) => {
   if (!pokemon?.id) return <div>Chargement...</div>;
 
@@ -25,7 +27,6 @@ const PokeCard = ({ pokemon, onOpen }) => {
     base.Speed,
   ].map((v) => v ?? 0);
 
-  // ✅ Empêche le clic sur ces éléments d'ouvrir la fiche
   const stop = (e) => e.stopPropagation();
 
   return (
@@ -34,20 +35,15 @@ const PokeCard = ({ pokemon, onOpen }) => {
         id="card"
         className={typeClass}
         style={{
-          backgroundImage: `url(http://localhost:3000/bg/${(types[0] || "normal").toLowerCase()}.jpg)`,
+          backgroundImage: `url(${API}/bg/${(types[0] || "normal").toLowerCase()}.jpg)`,
         }}
       >
         <div className="name-container">
           <p className="name badge">{name}</p>
         </div>
 
-        {/* IMAGE ou 3D (stopPropagation pour que cliquer dedans n'ouvre pas le modal) */}
         <div className="image-container" onClick={stop}>
-          {!show3D ? (
-            <img src={img} alt={name} />
-          ) : (
-            <Viewer3d pokemon={pokemon} />
-          )}
+          {!show3D ? <img src={img} alt={name} /> : <Viewer3d pokemon={pokemon} />}
         </div>
 
         <div className="cardBottom" onClick={stop}>
@@ -68,13 +64,25 @@ const PokeCard = ({ pokemon, onOpen }) => {
             </button>
 
             <div className="cry-container" onClick={stop}>
-              <PokeCry name={pokemon.name.english} />
+              <PokeCry className="cry" name={pokemon.name.english} />
             </div>
           </div>
         </div>
 
         <div className="pokeId-container">
           <p className="pokeId badge">{pokemon.id} / 151</p>
+        </div>
+
+       
+        <div className="typeIcons" onClick={stop}>
+          {types.slice(0, 2).map((t) => (
+            <img
+              key={t}
+              className="typeIcon"
+              src={`${API}/type/${t.toLowerCase()}.png`}
+              draggable={false}
+            />
+          ))}
         </div>
       </div>
     </div>

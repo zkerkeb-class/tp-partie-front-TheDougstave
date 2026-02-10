@@ -1,8 +1,20 @@
 {
   "name": "pokemon_groupe_1",
-  "private": true,
   "version": "0.0.0",
+  "private": true,
+  "description": "This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.",
+  "homepage": "https://github.com/TheDougstave/pokemon_groupe_1_ECE2026#readme",
+  "bugs": {
+    "url": "https://github.com/TheDougstave/pokemon_groupe_1_ECE2026/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/TheDougstave/pokemon_groupe_1_ECE2026.git"
+  },
+  "license": "ISC",
+  "author": "",
   "type": "module",
+  "main": "eslint.config.js",
   "scripts": {
     "dev": "vite",
     "build": "vite build",
@@ -23,6 +35,6 @@
     "eslint-plugin-react-hooks": "^7.0.1",
     "eslint-plugin-react-refresh": "^0.4.24",
     "globals": "^16.5.0",
-    "vite": "^7.2.4"
+    "vite": "^7.3.1"
   }
 }

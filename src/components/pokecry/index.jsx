@@ -18,7 +18,7 @@ const PokeCry = ({ name }) => {
     }
   };
 
-  return <button onClick={playCry}>🔊 Cry</button>;
+  return <button onClick={playCry}>Crier !</button>;
 };
 
 export default PokeCry;
