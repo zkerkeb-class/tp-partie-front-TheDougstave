@@ -4,77 +4,99 @@ import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 
 const BACKEND = "http://localhost:3000";
 
-const Viewer3d = ({ pokemon }) => {
+const Viewer3d = ({ pokemon, interactive = false, clipName, onClips }) => {
   const mountRef = useRef(null);
   const rafRef = useRef(null);
 
   const [glbUrl, setGlbUrl] = useState(null);
-  const [status, setStatus] = useState("⏳ Modèle 3D indisponible");
 
-  const [clipNames, setClipNames] = useState([]);
-  const [selectedClip, setSelectedClip] = useState("");
+  // refs pour changer d’anim sans rerender
+  const mixerRef = useRef(null);
+  const clipsRef = useRef([]);
+  const actionsRef = useRef(new Map());
 
-  // 1) URL du GLB
+  // 1) URL GLB (on utilise la route /:name.glb => slug côté backend)
   useEffect(() => {
-    if (!pokemon?.name) return;
+    const name = pokemon?.name?.english;
+    if (!name) return setGlbUrl(null);
 
-    const url = `${BACKEND}/glb/${pokemon.name.toLowerCase()}.glb`;
+    const url = pokemon?.modelUrl || `${BACKEND}/${name.toLowerCase()}.glb`;
     fetch(url, { method: "HEAD" })
       .then((res) => setGlbUrl(res.ok ? url : null))
       .catch(() => setGlbUrl(null));
   }, [pokemon]);
 
-  // 2) Three.js + animations
+  // helper play (stable via refs)
+  const playClip = (name) => {
+    const mixer = mixerRef.current;
+    const clips = clipsRef.current;
+    if (!mixer || !clips?.length || !name) return false;
+
+    const clip = clips.find((c) => c.name === name);
+    if (!clip) return false;
+
+    let action = actionsRef.current.get(clip.name);
+    if (!action) {
+      action = mixer.clipAction(clip);
+      actionsRef.current.set(clip.name, action);
+    }
+
+    actionsRef.current.forEach((a) => a.stop());
+    action.reset().play();
+    return true;
+  };
+
+  // 2) Three.js (load + anim par défaut) + drag rotate + wheel zoom
   useEffect(() => {
     const container = mountRef.current;
     if (!container || !glbUrl) return;
 
-    setStatus("⏳ Chargement du modèle...");
-    setClipNames([]);
-    setSelectedClip("");
+    // Nettoyage DOM propre (au cas où)
+    while (container.firstChild) container.removeChild(container.firstChild);
 
-    // Scene / Camera / Renderer
     const scene = new THREE.Scene();
-
     const width = container.clientWidth || 260;
     const height = container.clientHeight || 180;
 
     const camera = new THREE.PerspectiveCamera(45, width / height, 0.1, 100);
-    camera.position.set(0, 1.2, 2.5);
 
     const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     renderer.setSize(width, height);
     container.appendChild(renderer.domElement);
 
-    // Lights
+    // meilleure gestion des gestes
+    renderer.domElement.style.touchAction = "none";
+
     scene.add(new THREE.AmbientLight(0xffffff, 0.8));
-    const dir = new THREE.DirectionalLight(0xffffff, 1.0);
+    const dir = new THREE.DirectionalLight(0xffffff, 1);
     dir.position.set(2, 3, 2);
     scene.add(dir);
 
-    // Animations
     const clock = new THREE.Clock();
-    let mixer = null;
-    let currentAction = null;
     let model = null;
 
-    const playClipByName = (name, clips) => {
-      if (!mixer) return;
-      const clip = clips.find((c) => c.name === name);
-      if (!clip) return;
+    // reset refs
+    mixerRef.current = null;
+    clipsRef.current = [];
+    actionsRef.current = new Map();
+    onClips?.([]);
 
-      const nextAction = mixer.clipAction(clip);
-      nextAction.reset().play();
+    // état caméra orbit
+    let yaw = 0; // angle horizontal
+    let radius = 2.0; // sera recalculé après cadrage
+    let minR = 0.8;
+    let maxR = 6.0;
 
-      if (currentAction && currentAction !== nextAction) {
-        // transition douce
-        currentAction.crossFadeTo(nextAction, 0.25, false);
-      }
-      currentAction = nextAction;
+    const applyOrbit = () => {
+      // on garde un peu de hauteur relative
+      const y = camera.position.y;
+      camera.position.x = Math.sin(yaw) * radius;
+      camera.position.z = Math.cos(yaw) * radius;
+      camera.position.y = y;
+      camera.lookAt(0, 0, 0);
     };
 
-    // Loader
     const loader = new GLTFLoader();
     loader.load(
       glbUrl,
@@ -82,53 +104,54 @@ const Viewer3d = ({ pokemon }) => {
         model = gltf.scene;
         scene.add(model);
 
-        // centrer / cadrer
+        // cadrage / centrage
         const box = new THREE.Box3().setFromObject(model);
         const center = box.getCenter(new THREE.Vector3());
         const size = box.getSize(new THREE.Vector3());
         model.position.sub(center);
+        model.rotation.y = THREE.MathUtils.degToRad(160);
 
         const maxDim = Math.max(size.x, size.y, size.z) || 1;
-        camera.position.set(0, maxDim * 0.6, maxDim * 1.8);
+
+        // position caméra initiale
+        camera.position.set(0, maxDim * 0.2, maxDim * 1.3);
         camera.lookAt(0, 0, 0);
+
+        // init zoom clamp
+        radius = Math.sqrt(camera.position.x ** 2 + camera.position.z ** 2);
+        minR = radius * 0.6;
+        maxR = radius * 2.2;
 
         // animations
         const clips = gltf.animations || [];
-        setClipNames(clips.map((c) => c.name));
+        clipsRef.current = clips;
+        onClips?.(clips.map((c) => c.name));
 
-        if (clips.length > 0) {
-          mixer = new THREE.AnimationMixer(model);
+        if (clips.length) {
+          mixerRef.current = new THREE.AnimationMixer(model);
 
-          // jouer la première par défaut
-          setSelectedClip(clips[0].name);
-          playClipByName(clips[0].name, clips);
-          setStatus("✅ Modèle chargé (animations dispo)");
-        } else {
-          setStatus("✅ Modèle chargé (aucune animation)");
+          const pokeName = (pokemon?.name?.english || "").toLowerCase();
+          const forced = `animation.${pokeName}.battle_idle`;
+          const wanted = clipName || forced;
+
+          const ok = playClip(wanted);
+          if (!ok) playClip(clips[0].name);
         }
-
-        // stocker clips en closure
-        model.userData.__clips = clips;
       },
       undefined,
-      () => setStatus("❌ Erreur de chargement du modèle")
+      () => {
+        // erreur chargement: on laisse juste vide
+      }
     );
 
-    // Loop
     const animate = () => {
       rafRef.current = requestAnimationFrame(animate);
       const dt = clock.getDelta();
-      if (mixer) mixer.update(dt);
-
-      // option: rotation si pas d'anim
-      if (model) model.rotation.y += dt * 0.6; //rotation du modele
-      
-
+      if (mixerRef.current) mixerRef.current.update(dt);
       renderer.render(scene, camera);
     };
     animate();
 
-    // Resize
     const onResize = () => {
       const w = container.clientWidth || 260;
       const h = container.clientHeight || 180;
@@ -138,67 +161,81 @@ const Viewer3d = ({ pokemon }) => {
     };
     window.addEventListener("resize", onResize);
 
-    // Exposer une fonction pour changer de clip via state
-    const handleSelectedClipChange = (name) => {
-      if (!model?.userData?.__clips) return;
-      if (!mixer) return;
-      playClipByName(name, model.userData.__clips);
+    // ---- Drag rotate (pointer)
+    let dragging = false;
+    let lastX = 0;
+
+    const onDown = (e) => {
+      if (!interactive) return;
+      dragging = true;
+      lastX = e.clientX;
+      renderer.domElement.setPointerCapture?.(e.pointerId);
     };
 
-    // on écoute selectedClip (mais on ne peut pas mettre un useEffect interne),
-    // donc on met une propriété sur container pour appeler depuis l’autre effect.
-    container.__setClip = handleSelectedClipChange;
+    const onUp = () => {
+      dragging = false;
+    };
 
-    // Cleanup
+    const onMove = (e) => {
+      if (!interactive || !dragging) return;
+      const dx = e.clientX - lastX;
+      lastX = e.clientX;
+
+      yaw += dx * 0.01;
+      applyOrbit();
+    };
+
+    // ---- Wheel zoom
+    const onWheel = (e) => {
+      if (!interactive) return;
+      e.preventDefault();
+
+      const delta = Math.sign(e.deltaY) * 0.15; // 0.08 si tu veux plus lent
+      radius = THREE.MathUtils.clamp(radius * (1 + delta), minR, maxR);
+      applyOrbit();
+    };
+
+    renderer.domElement.addEventListener("pointerdown", onDown);
+    window.addEventListener("pointerup", onUp);
+    window.addEventListener("pointermove", onMove);
+    renderer.domElement.addEventListener("wheel", onWheel, { passive: false });
+
     return () => {
       window.removeEventListener("resize", onResize);
+
+      renderer.domElement.removeEventListener("pointerdown", onDown);
+      window.removeEventListener("pointerup", onUp);
+      window.removeEventListener("pointermove", onMove);
+      renderer.domElement.removeEventListener("wheel", onWheel);
+
       if (rafRef.current) cancelAnimationFrame(rafRef.current);
 
+      // retirer canvas
       if (renderer.domElement.parentNode === container) {
         container.removeChild(renderer.domElement);
       }
-      renderer.dispose();
-      container.__setClip = null;
-    };
-  }, [glbUrl]);
 
-  // 3) Quand l’utilisateur change le dropdown -> jouer l’animation
+      renderer.dispose();
+    };
+  }, [glbUrl, pokemon, interactive]); // clipName pas ici
+
+  // 3) si le parent change le clip → on le joue
   useEffect(() => {
-    const container = mountRef.current;
-    if (!container?.__setClip) return;
-    if (!selectedClip) return;
-    container.__setClip(selectedClip);
-  }, [selectedClip]);
+    if (!clipName) return;
+    playClip(clipName);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [clipName]);
 
   return (
-    <div style={{ marginTop: 8 }}>
-      <div style={{ fontSize: 12, marginBottom: 6 }}>{status}</div>
-
-      {clipNames.length > 0 && (
-        <select
-          value={selectedClip}
-          onChange={(e) => setSelectedClip(e.target.value)}
-          style={{ marginBottom: 8, width: "100%" }}
-        >
-          {clipNames.map((name) => (
-            <option key={name} value={name}>
-              {name}
-            </option>
-          ))}
-        </select>
-      )}
-
-      <div
-        ref={mountRef}
-        style={{
-          width: 600,
-          height: 600,
-          borderRadius: 8,
-          border: "1px solid #ddd",
-          overflow: "hidden",
-        }}
-      />
-    </div>
+    <div
+      ref={mountRef}
+      style={{
+        width: "100%",
+        height: "100%",
+        borderRadius: 8,
+        overflow: "hidden",
+      }}
+    />
   );
 };
 

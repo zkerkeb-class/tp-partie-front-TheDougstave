@@ -1,49 +1,84 @@
-import "./pokeCard.css"
-import { useEffect,useState } from "react";
+import { useState } from "react";
+import "./pokeCard.css";
 import Viewer3d from "../viewer3D";
+import Stats from "../stats";
+import PokeCry from "../pokecry";
 
+const PokeCard = ({ pokemon, onOpen }) => {
+  if (!pokemon?.id) return <div>Chargement...</div>;
 
-const PokeCard = ({ pokemon }) => {
-    const [pokeState, setPokeState] = useState({});
+  const [show3D, setShow3D] = useState(false);
 
-    useEffect   (() => {
-        fetch(pokemon.url)
-            .then((response) => response.json())
-            .then((data) => {
-                setPokeState(data);
-                console.log("Détails du Pokémon reçus:", data);
-            })
-            .catch((error) => {
-                console.error("Erreur lors de la récupération des détails du Pokémon:", error);
-            });
-    }, [pokemon])
+  const name = pokemon?.name?.french || "Unknown";
+  const types = pokemon?.type || [];
+  const typeClass = (types[0] || "normal").toLowerCase();
 
+  const img = pokemon.spriteUrl || pokemon.image;
+  const base = pokemon.base || {};
 
+  const statsArray = [
+    base.HP,
+    base.Attack,
+    base.Defense,
+    base.SpecialAttack,
+    base.SpecialDefense,
+    base.Speed,
+  ].map((v) => v ?? 0);
 
-    if (!pokeState.id){
-         return (<div></div>);
-    }
-    const pokemonImage = "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/"+ pokeState.id +".png";
-    const type = pokeState?.types?.[0]?.type?.name ?? "normal";
+  // ✅ Empêche le clic sur ces éléments d'ouvrir la fiche
+  const stop = (e) => e.stopPropagation();
 
-
-    return (
-        <div className="border">
-            <div className={type} id="card">
-                <img src={pokemonImage}/>
-                <p className="name">{pokeState.name}</p>
-                <p className="pokeId">{pokeState.id}/151</p>
-                <p>{pokeState?.stats?.[0]?.base_stat}</p>
-                <p>{pokeState?.stats?.[1]?.base_stat}</p>
-                <p>{pokeState?.stats?.[2]?.base_stat}</p>
-                <p>{pokeState?.stats?.[3]?.base_stat}</p>
-                <p>{pokeState?.stats?.[4]?.base_stat}</p>
-                <p>{pokeState?.stats?.[5]?.base_stat}</p>
-                <Viewer3d pokemon={pokemon}></Viewer3d>
-            </div>
+  return (
+    <div className="border" onClick={() => onOpen?.(pokemon)}>
+      <div
+        id="card"
+        className={typeClass}
+        style={{
+          backgroundImage: `url(http://localhost:3000/bg/${(types[0] || "normal").toLowerCase()}.jpg)`,
+        }}
+      >
+        <div className="name-container">
+          <p className="name badge">{name}</p>
         </div>
-        
-    );
-}
+
+        {/* IMAGE ou 3D (stopPropagation pour que cliquer dedans n'ouvre pas le modal) */}
+        <div className="image-container" onClick={stop}>
+          {!show3D ? (
+            <img src={img} alt={name} />
+          ) : (
+            <Viewer3d pokemon={pokemon} />
+          )}
+        </div>
+
+        <div className="cardBottom" onClick={stop}>
+          <div className="stats-container">
+            <Stats stats={statsArray} />
+          </div>
+
+          <div className="rightActions">
+            <button
+              className="show3d"
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                setShow3D((v) => !v);
+              }}
+            >
+              {show3D ? "Voir image" : "Voir modèle 3D"}
+            </button>
+
+            <div className="cry-container" onClick={stop}>
+              <PokeCry name={pokemon.name.english} />
+            </div>
+          </div>
+        </div>
+
+        <div className="pokeId-container">
+          <p className="pokeId badge">{pokemon.id} / 151</p>
+        </div>
+      </div>
+    </div>
+  );
+};
 
 export default PokeCard;

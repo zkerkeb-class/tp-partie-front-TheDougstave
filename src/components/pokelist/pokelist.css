@@ -1,0 +1,130 @@
+.pokeList {
+  padding: 16px;
+}
+
+.headerRow {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.pager {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.pagerInfo {
+  font-size: 12px;
+  opacity: 0.8;
+}
+
+.pager button,
+.actions button {
+  padding: 8px 12px;
+  border-radius: 10px;
+  cursor: pointer;
+}
+
+/* ===== Search box ===== */
+.searchBox {
+  margin: 14px 0 18px;
+  padding: 14px;
+  border-radius: 12px;
+  background: rgba(0, 0, 0, 0.15);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.row {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+
+.row input {
+  flex: 1;
+  padding: 8px 10px;
+  border-radius: 10px;
+}
+
+/* ===== Types ===== */
+.typesBox {
+  margin-top: 12px;
+}
+
+.typesTitle {
+  margin-bottom: 8px;
+  font-weight: 600;
+}
+
+.typesGrid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.typeChip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border-radius: 999px;
+  cursor: pointer;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: rgba(0, 0, 0, 0.12);
+}
+
+.typeChip.active {
+  background: rgba(0, 0, 0, 0.24);
+}
+
+.typeChip input {
+  cursor: pointer;
+}
+
+/* ===== Stats filters ===== */
+.statsFilters {
+  margin-top: 14px;
+  display: grid;
+  gap: 10px;
+}
+
+.statRow {
+  padding: 10px;
+  border-radius: 12px;
+  background: rgba(0, 0, 0, 0.10);
+  border: 1px solid rgba(255, 255, 255, 0.10);
+}
+
+.statLabel {
+  font-size: 13px;
+  margin-bottom: 6px;
+}
+
+.statSliders {
+  display: grid;
+  gap: 6px;
+}
+
+/* ===== Actions ===== */
+.actions {
+  margin-top: 12px;
+  display: flex;
+  gap: 10px;
+}
+
+/* ===== Cards grid (côte à côte + wrap) ===== */
+.cardsFlex {
+  width: 100vw;
+  margin-left: calc(50% - 50vw);  /* 🔥 sort du parent et s'aligne sur la fenêtre */
+  margin-right: calc(50% - 50vw);
+
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: flex-start;
+  gap: 24px;
+}
+
