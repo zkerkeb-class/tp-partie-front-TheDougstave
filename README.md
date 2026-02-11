@@ -1,16 +1,27 @@
-# React + Vite
+# Vidéo:
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
 
-Currently, two official plugins are available:
+```
+https://youtu.be/hjPyxOjK4D8
+```
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Babel](https://babeljs.io/) (or [oxc](https://oxc.rs) when used in [rolldown-vite](https://vite.dev/guide/rolldown)) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
+# FrontEnd:
+```
+- liste les pokémons 20 par 20
+- possibilité de cliquer sur la carte pour plus d'informations
+- dans la page détails il est possible de modifier et supprimer le pokemon(avec Alert pour eviter les imprévus)
+- Recherche en fonction du type + stats + nom (anglais ou français)
+- affichage des statistiques, modèle 3D, nom et id du pokédex
+- ajout de pokémons depuis le site (stats, id pokedex, noms, image et modèle 3D)
+```
 
-## React Compiler
+# BackEnd:
+```
+- CRUD fonctionnel
+- possibilité de download sur le backend des fichiers style glb et png via multer
+```
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the ESLint configuration
-
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+# fonctionnalité de mon choix:
+```
+  - Possibilité de voir des modèles 3D des pokémons en LowPoly avec animations
+```
